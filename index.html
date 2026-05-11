@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hannover Steel — Property CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --surface2: #f0ede6;
+  --border: #e0dbd0;
+  --border2: #ccc8be;
+  --text: #1a1814;
+  --muted: #7a7670;
+  --accent: #1a3c5e;
+  --accent2: #c8a96e;
+  --success: #3a6b4a;
+  --danger: #8b3030;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --serif: 'Playfair Display', serif;
+}
+
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* NAV */
+nav {
+  background: var(--accent);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-brand { font-family: var(--serif); font-size: 18px; color: #fff; letter-spacing: 0.02em; }
+.nav-brand span { color: var(--accent2); }
+.nav-links { display: flex; gap: 4px; }
+.nav-btn { padding: 6px 14px; font-size: 13px; font-family: var(--sans); color: rgba(255,255,255,0.7); background: transparent; border: none; cursor: pointer; border-radius: 4px; transition: all 0.15s; }
+.nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,0.12); color: #fff; }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.user-pill { font-size: 12px; color: rgba(255,255,255,0.5); font-family: var(--mono); }
+.sign-btn { padding: 6px 14px; font-size: 12px; background: var(--accent2); color: var(--accent); border: none; cursor: pointer; font-family: var(--sans); font-weight: 500; border-radius: 4px; }
+
+/* PAGES */
+.page { display: none; padding: 32px 40px; max-width: 1200px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* PAGE HEADER */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+.page-title { font-family: var(--serif); font-size: 26px; font-weight: 400; color: var(--text); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+/* STATS ROW */
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
+.stat { background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+.stat-val { font-size: 22px; font-weight: 500; color: var(--text); font-family: var(--serif); }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* FILTERS */
+.filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.filters input, .filters select {
+  padding: 7px 12px; font-size: 13px; font-family: var(--sans);
+  border: 0.5px solid var(--border2); border-radius: 6px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.filters input:focus, .filters select:focus { border-color: var(--accent); }
+.filters input { flex: 1; min-width: 180px; }
+.filter-count { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-left: auto; }
+
+/* STAGE PILLS */
+.pill { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+.pill-new { background: #dbeafe; color: #1e40af; }
+.pill-reviewed { background: #d1fae5; color: #065f46; }
+.pill-investigating { background: #fef3c7; color: #92400e; }
+.pill-offer { background: #fed7aa; color: #9a3412; }
+.pill-watch { background: #ede9fe; color: #4c1d95; }
+.pill-acquired { background: #d1fae5; color: #064e3b; }
+.pill-rejected { background: #fee2e2; color: #7f1d1d; }
+.pill-hotlist { background: #fed7aa; color: #9a3412; }
+.pill-lukewarm { background: #fef3c7; color: #92400e; }
+
+/* PROPERTY TABLE */
+.prop-table { background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; overflow: hidden; }
+.prop-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.prop-table th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface2); border-bottom: 0.5px solid var(--border); }
+.prop-table td { padding: 12px 14px; font-size: 13px; border-bottom: 0.5px solid var(--border); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop-table tr:last-child td { border-bottom: none; }
+.prop-table tr:hover td { background: var(--surface2); cursor: pointer; }
+.prop-name-cell { font-weight: 500; color: var(--text); }
+.prop-city { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.col-name { width: 30%; }
+.col-type { width: 12%; }
+.col-price { width: 13%; }
+.col-size { width: 10%; }
+.col-yield { width: 9%; }
+.col-agent { width: 16%; }
+.col-stage { width: 10%; }
+
+/* KANBAN */
+.kanban { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.k-col { background: var(--surface2); border-radius: 8px; padding: 10px; min-height: 120px; }
+.k-head { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+.k-count { background: var(--surface); border-radius: 8px; padding: 1px 6px; font-size: 11px; }
+.k-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 6px; cursor: pointer; transition: border-color 0.15s; }
+.k-card:hover { border-color: var(--accent); }
+.k-card-title { font-size: 12px; font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+.k-card-meta { font-size: 11px; color: var(--muted); }
+.k-card-price { font-size: 12px; color: var(--accent); font-weight: 500; margin-top: 5px; }
+
+/* DETAIL PANEL */
+.detail-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 200; }
+.detail-overlay.open { display: flex; align-items: flex-start; justify-content: flex-end; }
+.detail-panel {
+  width: 520px; height: 100vh; background: var(--surface);
+  border-left: 1px solid var(--border); overflow-y: auto;
+  animation: slideIn 0.2s ease;
+}
+@keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.detail-header { padding: 20px 24px; border-bottom: 0.5px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; background: var(--accent); }
+.detail-title { font-family: var(--serif); font-size: 18px; color: #fff; line-height: 1.3; }
+.detail-close { background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 20px; cursor: pointer; padding: 0 4px; }
+.detail-close:hover { color: #fff; }
+.detail-body { padding: 20px 24px; }
+.detail-metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.dm { background: var(--surface2); border-radius: 6px; padding: 10px 12px; }
+.dm-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.dm-val { font-size: 16px; font-weight: 500; color: var(--text); }
+.detail-section { margin-bottom: 18px; }
+.detail-section-title { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border); }
+.detail-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 0.5px solid var(--border); }
+.detail-row:last-child { border-bottom: none; }
+.dr-label { color: var(--muted); }
+.dr-val { color: var(--text); font-weight: 500; text-align: right; max-width: 60%; }
+.notes-box { background: var(--surface2); border-radius: 6px; padding: 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.stage-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.stage-action-btn { padding: 6px 12px; font-size: 12px; border: 0.5px solid var(--border2); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; font-family: var(--sans); }
+.stage-action-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ADD EXPOSE */
+.add-page { max-width: 700px; }
+.drop-zone { border: 1.5px dashed var(--border2); background: var(--surface); border-radius: 8px; padding: 48px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; margin-bottom: 20px; }
+.drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: #f0f4f8; }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.3; }
+.drop-text { font-size: 15px; color: var(--muted); }
+.drop-text strong { color: var(--accent); font-weight: 500; }
+.drop-sub { font-size: 12px; color: var(--muted); margin-top: 5px; font-family: var(--mono); opacity: 0.6; }
+.processing { display: none; background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 20px; align-items: center; gap: 14px; }
+.processing.show { display: flex; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.proc-text { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 0.5px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+.form-field { background: var(--surface); padding: 12px 14px; }
+.form-field.full { grid-column: 1 / -1; }
+.form-field label { display: block; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%; background: transparent; border: none;
+  border-bottom: 1px solid var(--border2); color: var(--text);
+  font-family: var(--sans); font-size: 13px; padding: 3px 0; outline: none;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-bottom-color: var(--accent); }
+.form-field select option { background: var(--surface); }
+.form-field textarea { resize: vertical; min-height: 56px; line-height: 1.5; }
+.form-actions { display: flex; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-family: var(--sans); font-size: 14px; font-weight: 500; cursor: pointer; border: none; border-radius: 6px; transition: all 0.15s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #152f4a; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-outline { background: transparent; color: var(--text); border: 0.5px solid var(--border2); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.success-bar { display: none; background: #d1fae5; border: 0.5px solid #6ee7b7; border-radius: 6px; padding: 14px 18px; margin-top: 16px; font-size: 13px; color: #065f46; }
+.success-bar.show { display: block; }
+.claude-key-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border: 0.5px solid var(--border); border-radius: 6px; margin-bottom: 20px; }
+.ck-label { font-size: 11px; font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+.ck-input { flex: 1; background: transparent; border: none; border-bottom: 1px solid var(--border2); font-family: var(--mono); font-size: 12px; color: var(--text); padding: 2px 0; outline: none; }
+.ck-input:focus { border-bottom-color: var(--accent); }
+.ck-btn { padding: 5px 12px; font-size: 12px; background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 4px; cursor: pointer; color: var(--text); font-family: var(--sans); }
+
+/* SIGN IN PAGE */
+.signin-wrap { min-height: calc(100vh - 56px); display: flex; align-items: center; justify-content: center; }
+.signin-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 48px; text-align: center; max-width: 380px; width: 100%; }
+.signin-logo { font-family: var(--serif); font-size: 28px; color: var(--accent); margin-bottom: 8px; }
+.signin-logo span { color: var(--accent2); }
+.signin-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; line-height: 1.6; }
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 20px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--sans); transition: background 0.15s; }
+.google-btn:hover { background: #152f4a; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 18px; font-size: 13px; font-family: var(--mono); border-left: 3px solid var(--success); background: var(--surface); color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.1); opacity: 0; transform: translateY(6px); transition: all 0.25s; pointer-events: none; border-radius: 0 6px 6px 0; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { border-left-color: var(--danger); }
+
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; }
+.empty-icon { font-size: 36px; opacity: 0.2; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Hannover <span>Steel</span> · Property CRM</div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('list')">Properties</button>
+    <button class="nav-btn" onclick="showPage('pipeline')">Pipeline</button>
+    <button class="nav-btn" onclick="showPage('add')">+ Add exposé</button>
+  </div>
+  <div class="nav-right">
+    <span class="user-pill" id="userPill">not signed in</span>
+    <button class="sign-btn" id="signBtn" onclick="handleAuth()">Sign in</button>
+  </div>
+</nav>
+
+<!-- SIGN IN PAGE -->
+<div id="signin-page" style="display:none">
+  <div class="signin-wrap">
+    <div class="signin-card">
+      <div class="signin-logo">Hannover <span>Steel</span></div>
+      <div class="signin-sub">Sign in with your Google account to access the Property CRM</div>
+      <button class="google-btn" onclick="handleAuth()">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#fff" d="M9 3.48c1.69 0 2.83.73 3.48 1.34l2.54-2.48C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l2.91 2.26C4.6 5.05 6.62 3.48 9 3.48z"/><path fill="#fff" d="M17.64 9.2c0-.74-.06-1.28-.19-1.84H9v3.34h4.96c-.1.83-.64 2.08-1.84 2.92l2.84 2.2c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#fff" d="M3.88 10.78A5.54 5.54 0 0 1 3.58 9c0-.62.11-1.22.29-1.78L.96 4.96A9.008 9.008 0 0 0 0 9c0 1.45.35 2.82.96 4.04l2.92-2.26z"/><path fill="#fff" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.84-2.2c-.76.53-1.78.9-3.12.9-2.38 0-4.4-1.57-5.12-3.74L.97 13.04C2.45 15.98 5.48 18 9 18z"/></svg>
+        Sign in with Google
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PROPERTIES LIST PAGE -->
+<div id="list-page" class="page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Properties</div>
+      <div class="page-sub" id="listSub">Loading...</div>
+    </div>
+    <button class="btn btn-primary" onclick="showPage('add')">+ Add exposé</button>
+  </div>
+
+  <div class="stats" id="statsRow">
+    <div class="stat"><div class="stat-label">Total</div><div class="stat-val" id="s-total">—</div></div>
+    <div class="stat"><div class="stat-label">Active</div><div class="stat-val" id="s-active">—</div><div class="stat-sub">excl. rejected</div></div>
+    <div class="stat"><div class="stat-label">Watch list</div><div class="stat-val" id="s-watch">—</div></div>
+    <div class="stat"><div class="stat-label">Investigating</div><div class="stat-val" id="s-inv">—</div></div>
+    <div class="stat"><div class="stat-label">Acquired</div><div class="stat-val" id="s-acq">—</div></div>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="searchInput" placeholder="Search properties..." oninput="filterProps()">
+    <select id="stageFilter" onchange="filterProps()">
+      <option value="">All stages</option>
+      <option>New</option><option>Reviewed</option><option>Investigating</option>
+      <option>Offer Made</option><option>Watch List</option><option>Acquired</option>
+      <option>Rejected</option><option>Hot List</option><option>Lukewarm List</option>
+    </select>
+    <select id="typeFilter" onchange="filterProps()">
+      <option value="">All types</option>
+      <option>Office</option><option>Mixed Use</option><option>Retail</option>
+      <option>Residential</option><option>Industrial</option><option>Hotel</option>
+    </select>
+    <span class="filter-count" id="filterCount"></span>
+  </div>
+
+  <div class="prop-table">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Property</th>
+          <th class="col-type">Type</th>
+          <th class="col-price">Price</th>
+          <th class="col-size">Size (sqm)</th>
+          <th class="col-yield">Yield</th>
+          <th class="col-agent">Agent</th>
+          <th class="col-stage">Stage</th>
+        </tr>
+      </thead>
+      <tbody id="propTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PIPELINE PAGE -->
+<div id="pipeline-page" class="page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Pipeline</div>
+      <div class="page-sub">Active deals by stage</div>
+    </div>
+  </div>
+  <div class="kanban" id="kanbanBoard"></div>
+</div>
+
+<!-- ADD EXPOSE PAGE -->
+<div id="add-page" class="page add-page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Add exposé</div>
+      <div class="page-sub">Drop a PDF — Claude extracts the data, you review, then it saves to Google Sheets</div>
+    </div>
+  </div>
+
+  <div class="claude-key-row">
+    <span class="ck-label">CLAUDE KEY</span>
+    <input class="ck-input" type="password" id="claudeKey" placeholder="sk-ant-api03-... (get free at console.anthropic.com)">
+    <button class="ck-btn" onclick="saveClaudeKey()">Save</button>
+  </div>
+
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept=".pdf,.txt" onchange="handleFile(this.files[0])">
+    <div class="drop-icon">⬆</div>
+    <div class="drop-text">Drop PDF here or <strong>click to browse</strong></div>
+    <div class="drop-sub">pdf · txt accepted</div>
+  </div>
+
+  <div class="processing" id="processing">
+    <div class="spinner"></div>
+    <span class="proc-text" id="procText">Reading file...</span>
+  </div>
+
+  <div id="addForm" style="display:none">
+    <div class="form-grid">
+      <div class="form-field full"><label>Property name *</label><input type="text" id="f-name"></div>
+      <div class="form-field">
+        <label>Stage</label>
+        <select id="f-stage">
+          <option>New</option><option>Reviewed</option><option>Investigating</option>
+          <option>Offer Made</option><option>Watch List</option><option>Acquired</option><option>Rejected</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Property type</label>
+        <select id="f-type">
+          <option value="">—</option><option>Office</option><option>Mixed Use</option>
+          <option>Retail</option><option>Residential</option><option>Industrial</option><option>Hotel</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-field full"><label>Address</label><input type="text" id="f-address"></div>
+      <div class="form-field"><label>Purchase price (€)</label><input type="text" id="f-price"></div>
+      <div class="form-field"><label>Rental income (€/month)</label><input type="text" id="f-rental"></div>
+      <div class="form-field"><label>Gross yield (%)</label><input type="text" id="f-yield"></div>
+      <div class="form-field"><label>Size (sqm)</label><input type="text" id="f-size"></div>
+      <div class="form-field"><label>Occupancy (%)</label><input type="text" id="f-occupancy"></div>
+      <div class="form-field"><label>Agent company</label><input type="text" id="f-agentco"></div>
+      <div class="form-field"><label>Agent name</label><input type="text" id="f-agentname"></div>
+      <div class="form-field"><label>Agent email</label><input type="text" id="f-agentemail"></div>
+      <div class="form-field"><label>Vendor / seller</label><input type="text" id="f-vendor"></div>
+      <div class="form-field full"><label>Notes</label><textarea id="f-notes"></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveBtn" onclick="saveToSheet()">Save to Google Sheets</button>
+      <button class="btn btn-outline" onclick="resetAdd()">Clear</button>
+    </div>
+    <div class="success-bar" id="successBar">✓ Property saved to Google Sheets. <a href="#" onclick="showPage('list');loadData();" style="color:var(--success)">View all properties →</a></div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <div class="detail-title" id="detailTitle">—</div>
+      <button class="detail-close" onclick="closeDetailPanel()">✕</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-metrics" id="detailMetrics"></div>
+      <div class="detail-section">
+        <div class="detail-section-title">Details</div>
+        <div id="detailRows"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Notes</div>
+        <div class="notes-box" id="detailNotes">—</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Move to stage</div>
+        <div class="stage-actions" id="stageActions"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const CLIENT_ID = '301463772866-ll7c24qcsooqtoc9tev4e285fab6603d.apps.googleusercontent.com';
+const SHEET_ID = '1xMrVuPPlcEh2KTEPaQce3QyWeOusS9Iy4gUymrj4nvo';
+const SHEET_NAME = 'Properties';
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+
+const HEADERS = ['Property Name','Stage','Property Type','Address','Purchase Price (EUR)','Rental Income (EUR/mo)','Gross Yield','Size (sqm)','Occupancy (%)','Agent Company','Agent Contact','Agent Email','Vendor','Notes','Created','Drive Link'];
+
+let tokenClient, accessToken = null, allProps = [], currentRow = null;
+
+const STAGES = ['New','Reviewed','Investigating','Offer Made','Watch List','Acquired','Rejected','Hot List','Lukewarm List'];
+const STAGE_PILLS = {
+  'New':'pill-new','Reviewed':'pill-reviewed','Investigating':'pill-investigating',
+  'Offer Made':'pill-offer','Watch List':'pill-watch','Acquired':'pill-acquired',
+  'Rejected':'pill-rejected','Hot List':'pill-hotlist','Lukewarm List':'pill-lukewarm'
+};
+const ACTIVE_STAGES = ['New','Reviewed','Investigating','Offer Made','Watch List','Hot List','Lukewarm List'];
+const PIPELINE_STAGES = ['New','Reviewed','Investigating','Offer Made','Watch List','Hot List','Acquired'];
+
+function fmt(v) {
+  if (!v || v === '—') return '—';
+  const n = parseFloat(String(v).replace(/[€%,\s]/g,''));
+  return isNaN(n) ? v : n.toLocaleString('en-GB');
+}
+
+function fmtPrice(v) {
+  if (!v || v === '—') return '—';
+  const n = parseFloat(String(v).replace(/[€%,\s]/g,''));
+  if (isNaN(n)) return v;
+  if (n >= 1000000) return '€' + (n/1000000).toFixed(1) + 'm';
+  if (n >= 1000) return '€' + (n/1000).toFixed(0) + 'k';
+  return '€' + n.toLocaleString('en-GB');
+}
+
+function pillClass(stage) { return STAGE_PILLS[stage] || 'pill-new'; }
+
+// ---- AUTH ----
+window.onload = () => {
+  const k = localStorage.getItem('claude_key');
+  if (k) document.getElementById('claudeKey').value = k;
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+};
+
+function gapiLoaded() {
+  gapi.load('client', initGapiClient);
+}
+
+async function initGapiClient() {
+  await gapi.client.init({ discoveryDocs: ['https://sheets.googleapis.com/$discovery/rest?version=v4','https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'] });
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPES,
+    callback: async (resp) => {
+      if (resp.error) { toast('Sign in failed', true); return; }
+      accessToken = resp.access_token;
+      gapi.client.setToken({ access_token: accessToken });
+      const profile = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + accessToken } }).then(r => r.json());
+      document.getElementById('userPill').textContent = profile.email || 'signed in';
+      document.getElementById('signBtn').textContent = 'Sign out';
+      document.getElementById('signin-page').style.display = 'none';
+      showPage('list');
+      await ensureHeaders();
+      loadData();
+    }
+  });
+  // Check if already have token
+  if (!accessToken) {
+    document.getElementById('signin-page').style.display = 'block';
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  }
+}
+
+function handleAuth() {
+  if (accessToken) {
+    google.accounts.oauth2.revoke(accessToken);
+    accessToken = null;
+    document.getElementById('userPill').textContent = 'not signed in';
+    document.getElementById('signBtn').textContent = 'Sign in';
+    document.getElementById('signin-page').style.display = 'block';
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  } else {
+    tokenClient.requestAccessToken({ prompt: 'consent' });
+  }
+}
+
+// ---- SHEET OPS ----
+async function ensureHeaders() {
+  try {
+    const res = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: SHEET_NAME + '!A1:P1' });
+    const vals = res.result.values;
+    if (!vals || !vals[0] || vals[0].length < 5) {
+      await gapi.client.sheets.spreadsheets.values.update({
+        spreadsheetId: SHEET_ID, range: SHEET_NAME + '!A1',
+        valueInputOption: 'RAW', resource: { values: [HEADERS] }
+      });
+    }
+  } catch(e) { console.error('Header check failed', e); }
+}
+
+async function loadData() {
+  if (!accessToken) return;
+  document.getElementById('listSub').textContent = 'Loading...';
+  try {
+    const res = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: SHEET_NAME + '!A2:P' });
+    const rows = res.result.values || [];
+    allProps = rows.map((r, i) => ({
+      row: i + 2,
+      name: r[0]||'', stage: r[1]||'', type: r[2]||'', address: r[3]||'',
+      price: r[4]||'', rental: r[5]||'', yield: r[6]||'', size: r[7]||'',
+      occupancy: r[8]||'', agentco: r[9]||'', agentname: r[10]||'',
+      agentemail: r[11]||'', vendor: r[12]||'', notes: r[13]||'',
+      created: r[14]||'', driveLink: r[15]||''
+    }));
+    updateStats();
+    filterProps();
+    renderKanban();
+    document.getElementById('listSub').textContent = allProps.length + ' properties';
+  } catch(e) { toast('Error loading data', true); console.error(e); }
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent = allProps.length;
+  document.getElementById('s-active').textContent = allProps.filter(p => ACTIVE_STAGES.includes(p.stage)).length;
+  document.getElementById('s-watch').textContent = allProps.filter(p => p.stage === 'Watch List').length;
+  document.getElementById('s-inv').textContent = allProps.filter(p => p.stage === 'Investigating').length;
+  document.getElementById('s-acq').textContent = allProps.filter(p => p.stage === 'Acquired').length;
+}
+
+function filterProps() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const stage = document.getElementById('stageFilter').value;
+  const type = document.getElementById('typeFilter').value;
+  const filtered = allProps.filter(p => {
+    const matchSearch = !search || p.name.toLowerCase().includes(search) || p.address.toLowerCase().includes(search) || p.agentco.toLowerCase().includes(search);
+    const matchStage = !stage || p.stage === stage;
+    const matchType = !type || p.type === type;
+    return matchSearch && matchStage && matchType;
+  });
+  document.getElementById('filterCount').textContent = filtered.length + ' of ' + allProps.length;
+  renderTable(filtered);
+}
+
+function renderTable(props) {
+  const tbody = document.getElementById('propTableBody');
+  if (props.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">🏢</div>No properties found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = props.map(p => `
+    <tr onclick="openDetail(${p.row})">
+      <td class="col-name"><div class="prop-name-cell">${p.name || '—'}</div>${p.address ? '<div class="prop-city">' + p.address.split(',').slice(-2).join(',').trim() + '</div>' : ''}</td>
+      <td class="col-type">${p.type || '—'}</td>
+      <td class="col-price">${fmtPrice(p.price)}</td>
+      <td class="col-size">${p.size ? Number(p.size).toLocaleString('en-GB') : '—'}</td>
+      <td class="col-yield">${p.yield || '—'}</td>
+      <td class="col-agent" title="${p.agentco}">${p.agentco ? p.agentco.substring(0,22) + (p.agentco.length > 22 ? '…' : '') : '—'}</td>
+      <td class="col-stage"><span class="pill ${pillClass(p.stage)}">${p.stage || '—'}</span></td>
+    </tr>`).join('');
+}
+
+function renderKanban() {
+  const board = document.getElementById('kanbanBoard');
+  board.innerHTML = PIPELINE_STAGES.map(stage => {
+    const cards = allProps.filter(p => p.stage === stage);
+    return `<div class="k-col">
+      <div class="k-head">${stage} <span class="k-count">${cards.length}</span></div>
+      ${cards.length === 0 ? '<div style="font-size:12px;color:var(--muted);text-align:center;padding:16px 0">Empty</div>' :
+        cards.slice(0,6).map(p => `
+          <div class="k-card" onclick="openDetail(${p.row})">
+            <div class="k-card-title">${p.name || '—'}</div>
+            <div class="k-card-meta">${p.type || ''} ${p.size ? '· ' + Number(p.size).toLocaleString('en-GB') + ' sqm' : ''}</div>
+            <div class="k-card-price">${fmtPrice(p.price)}</div>
+          </div>`).join('') +
+        (cards.length > 6 ? `<div style="font-size:11px;color:var(--muted);text-align:center;padding:4px">+${cards.length-6} more</div>` : '')
+      }
+    </div>`;
+  }).join('');
+}
+
+// ---- DETAIL PANEL ----
+function openDetail(rowNum) {
+  const p = allProps.find(x => x.row === rowNum);
+  if (!p) return;
+  currentRow = rowNum;
+  document.getElementById('detailTitle').textContent = p.name || 'Property';
+  document.getElementById('detailMetrics').innerHTML = [
+    { label: 'Purchase price', val: fmtPrice(p.price) },
+    { label: 'Rental / mo', val: p.rental ? '€' + Number(p.rental).toLocaleString('en-GB') : '—' },
+    { label: 'Gross yield', val: p.yield || '—' },
+    { label: 'Size (sqm)', val: p.size ? Number(p.size).toLocaleString('en-GB') : '—' },
+    { label: 'Occupancy', val: p.occupancy ? p.occupancy + '%' : '—' },
+    { label: 'Created', val: p.created || '—' },
+  ].map(m => `<div class="dm"><div class="dm-label">${m.label}</div><div class="dm-val">${m.val}</div></div>`).join('');
+
+  document.getElementById('detailRows').innerHTML = [
+    { label: 'Address', val: p.address },
+    { label: 'Type', val: p.type },
+    { label: 'Stage', val: p.stage ? `<span class="pill ${pillClass(p.stage)}">${p.stage}</span>` : '—' },
+    { label: 'Agent company', val: p.agentco },
+    { label: 'Agent name', val: p.agentname },
+    { label: 'Agent email', val: p.agentemail ? `<a href="mailto:${p.agentemail}" style="color:var(--accent)">${p.agentemail}</a>` : '—' },
+    { label: 'Vendor', val: p.vendor },
+    { label: 'Exposé', val: p.driveLink ? `<a href="${p.driveLink}" target="_blank" style="color:var(--accent)">Open PDF →</a>` : '—' },
+  ].map(r => `<div class="detail-row"><span class="dr-label">${r.label}</span><span class="dr-val">${r.val || '—'}</span></div>`).join('');
+
+  document.getElementById('detailNotes').textContent = p.notes || 'No notes';
+  document.getElementById('stageActions').innerHTML = STAGES.filter(s => s !== p.stage).map(s =>
+    `<button class="stage-action-btn" onclick="moveStage('${s}')">${s}</button>`).join('');
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail(e) { if (e.target === document.getElementById('detailOverlay')) closeDetailPanel(); }
+function closeDetailPanel() { document.getElementById('detailOverlay').classList.remove('open'); }
+
+async function moveStage(newStage) {
+  if (!currentRow || !accessToken) return;
+  const p = allProps.find(x => x.row === currentRow);
+  if (!p) return;
+  try {
+    await gapi.client.sheets.spreadsheets.values.update({
+      spreadsheetId: SHEET_ID, range: `${SHEET_NAME}!B${currentRow}`,
+      valueInputOption: 'RAW', resource: { values: [[newStage]] }
+    });
+    p.stage = newStage;
+    toast('Moved to ' + newStage);
+    closeDetailPanel();
+    updateStats();
+    filterProps();
+    renderKanban();
+  } catch(e) { toast('Error updating stage', true); }
+}
+
+// ---- ADD EXPOSE ----
+function saveClaudeKey() {
+  const k = document.getElementById('claudeKey').value.trim();
+  if (k) { localStorage.setItem('claude_key', k); toast('Claude API key saved'); }
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  const apiKey = document.getElementById('claudeKey').value.trim() || localStorage.getItem('claude_key') || '';
+  if (!apiKey) { toast('Please enter your Claude API key first', true); return; }
+  document.getElementById('addForm').style.display = 'none';
+  document.getElementById('successBar').classList.remove('show');
+  setProc(true, 'Reading PDF...');
+  let text = '';
+  try {
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map(s => s.str).join(' ') + '\n';
+      }
+    } else { text = await file.text(); }
+  } catch(e) { setProc(false); toast('Could not read file', true); return; }
+
+  setProc(true, 'Claude is extracting property data...');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 1000, messages: [{ role: 'user', content: `Extract property data from this German real estate exposé. Return ONLY valid JSON with these keys (null if missing): {"name","address","property_type":"Office|Mixed Use|Retail|Residential|Industrial|Hotel|Other","purchase_price":number or null,"rental_income_monthly":number or null,"gross_yield_pct":number or null,"size_sqm":number or null,"occupancy_pct":number or null,"agent_company","agent_name","agent_email","vendor","notes":"2-3 sentence English summary"}\n\nExposé:\n${text.substring(0,14000)}` }] })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || 'Claude error'); }
+    const data = await res.json();
+    const raw = data.content[0].text.trim().replace(/^```json\s*/,'').replace(/\s*```$/,'');
+    const d = JSON.parse(raw);
+    setVal('f-name', d.name); setVal('f-address', d.address);
+    setVal('f-price', d.purchase_price || ''); setVal('f-rental', d.rental_income_monthly || '');
+    setVal('f-yield', d.gross_yield_pct ? d.gross_yield_pct + '%' : '');
+    setVal('f-size', d.size_sqm || ''); setVal('f-occupancy', d.occupancy_pct || '');
+    setVal('f-agentco', d.agent_company || ''); setVal('f-agentname', d.agent_name || '');
+    setVal('f-agentemail', d.agent_email || ''); setVal('f-vendor', d.vendor || '');
+    setVal('f-notes', d.notes || '');
+    const typeEl = document.getElementById('f-type');
+    if (d.property_type) for (let o of typeEl.options) { if (o.value === d.property_type) { typeEl.value = d.property_type; break; } }
+    document.getElementById('f-stage').value = 'New';
+    setProc(false);
+    document.getElementById('addForm').style.display = 'block';
+  } catch(e) { setProc(false); toast('Extraction error: ' + e.message, true); }
+}
+
+function setVal(id, val) { const el = document.getElementById(id); if (el) el.value = val !== null && val !== undefined ? String(val) : ''; }
+function numOrNull(id) { const v = document.getElementById(id).value.trim().replace(/[€%,\s]/g,''); const n = parseFloat(v); return isNaN(n) ? '' : n; }
+function setProc(show, text) { const p = document.getElementById('processing'); p.classList.toggle('show', show); if (text) document.getElementById('procText').textContent = text; }
+
+async function saveToSheet() {
+  if (!accessToken) { toast('Please sign in first', true); return; }
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Property name is required', true); return; }
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  const row = [
+    name,
+    document.getElementById('f-stage').value,
+    document.getElementById('f-type').value,
+    document.getElementById('f-address').value.trim(),
+    numOrNull('f-price'), numOrNull('f-rental'), numOrNull('f-yield'),
+    numOrNull('f-size'), numOrNull('f-occupancy'),
+    document.getElementById('f-agentco').value.trim(),
+    document.getElementById('f-agentname').value.trim(),
+    document.getElementById('f-agentemail').value.trim(),
+    document.getElementById('f-vendor').value.trim(),
+    document.getElementById('f-notes').value.trim(),
+    new Date().toISOString().split('T')[0],
+    ''
+  ];
+  try {
+    await gapi.client.sheets.spreadsheets.values.append({
+      spreadsheetId: SHEET_ID, range: SHEET_NAME + '!A:P',
+      valueInputOption: 'RAW', resource: { values: [row] }
+    });
+    toast('✓ Saved to Google Sheets');
+    document.getElementById('successBar').classList.add('show');
+    btn.textContent = '✓ Saved';
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Save to Google Sheets'; }, 3000);
+  } catch(e) { toast('Error saving: ' + e.message, true); btn.disabled = false; btn.textContent = 'Save to Google Sheets'; }
+}
+
+function resetAdd() {
+  ['f-name','f-address','f-price','f-rental','f-yield','f-size','f-occupancy','f-agentco','f-agentname','f-agentemail','f-vendor','f-notes'].forEach(id => setVal(id,''));
+  document.getElementById('addForm').style.display = 'none';
+  document.getElementById('successBar').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+}
+
+// ---- NAV ----
+function showPage(name) {
+  if (!accessToken && name !== 'signin') { return; }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const page = document.getElementById(name + '-page');
+  if (page) { page.classList.add('active'); }
+  const btns = { list: 0, pipeline: 1, add: 2 };
+  if (btns[name] !== undefined) document.querySelectorAll('.nav-btn')[btns[name]].classList.add('active');
+}
+
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+</script>
+
+<script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+<script async defer src="https://accounts.google.com/gsi/client"></script>
+</body>
+</html>
